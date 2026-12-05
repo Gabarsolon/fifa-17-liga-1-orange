@@ -74,6 +74,7 @@ All paths live in the git-ignored `.env` (template `.env.example`). Never hardco
 
 ## Traps (each one cost a debugging session)
 - **Never write the `stadiumassignments` table:** with rows in it the game crashes when a Career is saved.
+- **Do not add squad members as new players** (ids above 236210, more team links): same crash. Reuse ids (`docs/database.md`).
 - A table or column FIFA 17 ships empty or unused is a risk; test a Career save after adding new kinds of data.
 - Check the meta ranges (`rangehigh`, `depth`) of every column a script writes: name ids above 29999 give empty names.
 - Build databases on top of the project's own databases, not the pristine files (they miss manual edits, e.g. the league row).
@@ -87,8 +88,8 @@ All paths live in the git-ignored `.env` (template `.env.example`). Never hardco
 ## Current state
 - Releases v0.4.0 to v0.5.2 (maybe earlier ones too) crash when a Career is saved (`stadiumassignments`; fixed in the
   repository, not released yet).
-- Full FIFA 16 squads (extra players reuse ids of foreign reserves, user's choice) are being re-enabled; a Career save with
-  them is not yet confirmed.
+- Full FIFA 16 squads with reused ids are the chosen variant (user, 2026-12-05): a Career save works, and
+  `Liga1Orange.fbproject` now holds them. Not released yet.
 - Not yet confirmed by the user in game: fan flags, Career data, small league logo, national team duplicates, kit name
   hotspots of Gaz Metan, the 2015-16 standings.
 

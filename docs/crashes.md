@@ -10,14 +10,17 @@
 
 ## Career save crash (solved 2026-12-05)
 - **Symptom:** exception `0x80000003` at `FIFA17.exe+0x8170438` right after the `Career...` file is written. Kick-Off works.
-- **Root cause:** rows in `stadiumassignments` (14 Romanian custom stadium names written by `port_team_extras`). FIFA 17 ships
+- **Two triggers, same assertion.** First: rows in `stadiumassignments` (14 Romanian custom stadium names written by `port_team_extras`). FIFA 17 ships
   that table empty. Emptying only that table in v0.5.2 let the Career save (one test).
 - **Fix:** the pipeline no longer writes the table; `db/stadiumassignments.txt` is header-only.
 - **Affected:** releases up to v0.5.2 (v0.4.0 and later for certain).
-- **Wrong turn:** the 62 extra players were blamed first and removed in v0.5.1, from a single test. They were innocent: the
-  game crashed without them, with new ids and with reused ids. Why one v0.5.1 save worked is unknown.
-- Dump analysis had pointed to `ActionPrepareSave` -> `DataController::WriteTeamPlayersLinks` -> a string list; the team-link
-  strings there ("too many player max %d") were a red herring.
+- **Second trigger:** extra squad members as new players. With the table empty, reused ids save fine; new ids 236211-236272
+  crash (one test; user did not say at which screen). The two builds have the same `players` rows, maximum player id and
+  maximum `artificialkey`; they differ in linked ids above 236210 (62 against 0) and in the number of team links (19059
+  against 18997, original 19008). Which of the two matters is not isolated; one new-id extra would tell (18998 links).
+- Without the table fix the game crashed with or without extras, which first looked like the extras were innocent.
+- Dump analysis had pointed to `ActionPrepareSave` -> `DataController::WriteTeamPlayersLinks` -> a string list. The strings there
+  ("too many player max %d") may relate to the second trigger; unproven.
 
 ## Startup crash: broken DbCli writer (solved)
 Even an unchanged export/import crashed (0xC0000005). The decompiled `FifaLibrary14` wrote 4 bytes instead of 1 for string

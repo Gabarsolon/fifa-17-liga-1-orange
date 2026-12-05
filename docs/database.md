@@ -51,10 +51,11 @@ until the lineup port) and the FIFA 16 jersey number. Squads have 25-32 players 
 - `constants.REUSE_IDS_FOR_EXTRA_PLAYERS` (user's choice): the extra takes over the id and row of a donor (a reserve of a
   foreign squad of 30+, only one team link, no national team or Free Agents pool, id <= 236210, with a miniface file), so the
   extra gets a FIFA 16 photo and nobody becomes a Career free agent. The donor leaves their club.
-- `constants.ADD_EXTRA_PLAYERS`: new ids from 236211 instead; no foreign club is touched, but they show silhouettes.
+- `constants.ADD_EXTRA_PLAYERS` (new ids from 236211) **crashes the game**, keep it False: tested again on 2026-12-05 with
+  `stadiumassignments` empty, same assertion as the Career save crash.
 - `scripts/reuse_extra_ids.py [--only keys] [--limit n] [--dry-run] [--dest project]` applies the reuse variant and builds
   `Liga1Orange.reuse.test.fbproject`.
-- The extras were once blamed for the Career save crash; they were not the cause (see `crashes.md`).
+- History of the Career save crash: see `crashes.md`.
 
 ## Formations and lineups
 - `formationfullnameid` is the id of the string `Formation_FullName_<id>` (3 = 4-2-3-1 Wide, 17 = 4-3-3 Flat, 11 = 4-4-2),
