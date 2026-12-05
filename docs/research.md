@@ -24,13 +24,11 @@ headless, bundle registration. Suggested spike: Adrian Popa only.
 - Fixed real group stage (`scripts/euro_groups.py`, `db/reference/euro_groups_2016_17.json`): only possible every season, not
   just the first; the user rejected it. Experiment, not applied.
 
-## HDR and DLSS for FIFA 17 (asked 2026-12-05, only a first look)
-- RenoDX (HDR add-ons on ReShade, 6.8.0+ with full add-on support): no FIFA add-on in the parts of its mod list that were
-  read; it has add-ons for other Frostbite D3D11 games (Dragon Age Inquisition, Need for Speed 2016). A new game needs its
-  own add-on (`renodx-devkit`, guides in the RenoDX repository).
-- DLSS/DLAA: the user's own add-ons (`Gabarsolon/dlss-addons`, including Need for Speed 2015, also Frostbite D3D11) are the
-  starting point. They need the game's colour, depth and motion vectors; whether FIFA 17 renders usable motion vectors during
-  play has not been checked (a frame capture is the first step).
+## HDR and DLSS for FIFA 17 (separate projects)
+- HDR: done, confirmed in game (user, 2026-12-05). RenoDX add-on, release `fifa17-v0.9.0` and branch `fifa17-hdr` on
+  `Gabarsolon/renodx`; ReShade 6.8.0 (add-on) as `dxgi.dll` works with the Frosty mod. Borderless by default.
+- DLAA: in progress in `Gabarsolon/dlss-addons`, folder `fifa17/`. User requirements: no MSAA as the base, borderless
+  toggle. The engine ships FXAA, SMAA T2x and TemporalAA modes; whether they can be enabled is being checked.
 
 ## Other ideas
 - Second division and other Danish leftovers (see `database.md`).

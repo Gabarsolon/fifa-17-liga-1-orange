@@ -86,10 +86,9 @@ All paths live in the git-ignored `.env` (template `.env.example`). Never hardco
 - Crop and zoom screenshots before judging text in them.
 
 ## Current state
-- Releases v0.4.0 to v0.5.2 (maybe earlier ones too) crash when a Career is saved (`stadiumassignments`; fixed in the
-  repository, not released yet).
+- Releases v0.4.0 to v0.5.2 (maybe earlier ones too) crash when a Career is saved (`stadiumassignments`); fixed in v0.6.0.
 - Full FIFA 16 squads with reused ids are the chosen variant (user, 2026-12-05): a Career save works, and
-  `Liga1Orange.fbproject` now holds them. Not released yet.
+  released in v0.6.0.
 - Not yet confirmed by the user in game: fan flags, Career data, small league logo, national team duplicates, kit name
   hotspots of Gaz Metan, the 2015-16 standings.
 
