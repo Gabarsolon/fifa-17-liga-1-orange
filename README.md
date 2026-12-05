@@ -128,7 +128,8 @@ The three CLIs are built from the decompiled sources of the original GUI tools a
 │   └── db_operations.py, dataframes.py, constants.py  # Table helpers and the team list
 │
 ├── launcher/                # WPF launcher (source)
-├── AGENTS.md                # Detailed project notes and findings (read this first)
+├── AGENTS.md                # Rules, setup and traps (read this first)
+├── docs/                    # Details: database, assets, tools, translation, crashes, research
 ├── .env.example             # Template for the local paths
 ├── requirements.txt
 └── Liga1Orange.fbproject    # Frosty Editor project (the mod)
@@ -165,7 +166,7 @@ python scripts/import_team.py <team_key>
 # useful flags: --skip-db  --skip-assets  --skip-frosty  --fresh
 ```
 
-The script replaces the players, team data and formations in the TSVs, exports and converts kits, crests and photos from FIFA 16, validates everything, rebuilds the databases with `DbCli` and injects the result into `Liga1Orange.test.fbproject` (created from the clean project and reused, so teams accumulate). Test that project in game; if it works, copy it over `Liga1Orange.fbproject`. Details and rules are in [AGENTS.md](AGENTS.md).
+The script replaces the players, team data and formations in the TSVs, exports and converts kits, crests and photos from FIFA 16, validates everything, rebuilds the databases with `DbCli` and injects the result into `Liga1Orange.test.fbproject` (created from the clean project and reused, so teams accumulate). Test that project in game; if it works, copy it over `Liga1Orange.fbproject`. Rules are in [AGENTS.md](AGENTS.md), details in [docs](docs).
 
 Important: whenever a database is rebuilt, inject both the `.db` **and** its `-meta.xml`, otherwise the game crashes at startup.
 
