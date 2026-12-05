@@ -792,8 +792,7 @@ def port_team_extras(fifa17_teamid, fifa16_teamid):
     if len(m16) and len(m17):
         manager_df.loc[m17[0], 'firstname'] = str(m16.iloc[0].firstname).strip()
         manager_df.loc[m17[0], 'surname'] = str(m16.iloc[0].surname).strip()
-    # stadium: the same stadium id means the same stadium in both games (512 of 619 teams use the same id); the Romanian
-    # name goes to stadiumassignments (a FIFA 16 feature, empty in FIFA 17: unverified in game)
+    # stadium: the same stadium id means the same stadium in both games (512 of 619 teams use the same id)
     link16 = fifa16_teamstadiumlinks_df[fifa16_teamstadiumlinks_df.teamid == fifa16_teamid]
     names = dict(zip(teamstadiumlinks_df.stadiumid, teamstadiumlinks_df.stadiumname))
     if len(link16) and int(link16.iloc[0].stadiumid) in names:
@@ -801,12 +800,10 @@ def port_team_extras(fifa17_teamid, fifa16_teamid):
         idx = teamstadiumlinks_df.index[teamstadiumlinks_df.teamid == fifa17_teamid]
         teamstadiumlinks_df.loc[idx, 'stadiumid'] = stadium
         teamstadiumlinks_df.loc[idx, 'stadiumname'] = names[stadium]
-    custom = fifa16_stadiumassignments_df[fifa16_stadiumassignments_df.teamid == fifa16_teamid]
+    # Never write `stadiumassignments` (FIFA 16 custom stadium names): FIFA 17 ships it empty and with rows in it the game
+    # crashes when a Career is saved (found 2026-12-05). Rows left by older runs are removed.
     stadiumassignments_df.drop(stadiumassignments_df.index[stadiumassignments_df.teamid == fifa17_teamid], inplace=True)
     stadiumassignments_df.reset_index(drop=True, inplace=True)
-    if len(custom):
-        text = str(custom.iloc[0].stadiumcustomname).replace('\\t', ' ').strip()
-        stadiumassignments_df.loc[len(stadiumassignments_df)] = [text, fifa17_teamid]
     # Career league row: start of the FIFA 16 season (no matches played, last season's table position, objective)
     link17 = leagueteamlinks_df.index[leagueteamlinks_df.teamid == fifa17_teamid][0]
     row16_league = fifa16_leagueteamlinks_df[fifa16_leagueteamlinks_df.teamid == fifa16_teamid].iloc[0]
@@ -827,7 +824,44 @@ def remove_extra_players():
     return len(extra)
 
 
-def add_extra_players(fifa17_teamid, fifa16_teamid):
+def _miniface_ids():
+    """Player ids that have a legacy miniface file `heads/p<id>.dds` (db/reference/legacy_dump.txt). Frosty can overwrite these files
+    but cannot add new ones, so a reused id must have one to get the FIFA 16 photo."""
+    import re
+    text = open(os.path.join(os.path.dirname(__file__), '..', 'db', 'reference', 'legacy_dump.txt'), encoding='utf-8', errors='ignore').read()
+    return {int(m) for m in re.findall(r'heads/p(\d+)\.dds', text)}
+
+
+def pick_donor_player(exclude=()):
+    """A player whose id and row an extra FIFA 16 player can take over (Career-save crash test: no id above 236210, no new rows).
+    Rules: only one team link (not a national team), a club that is not one of ours, id <= ORIGINAL_MAX_PLAYERID, a miniface file,
+    taken from the biggest squad (so the donor club stays playable), lowest overall first. Returns (playerid, donor teamid)."""
+    ours = {int(t.teamid_fifa17) for t in liga1orange_teams.values()}
+    # never the Free Agents pool or a national team: a player taken from there would stay without a club (a Career free agent)
+    national = set(pd.read_csv(os.path.join(os.path.dirname(__file__), '..', 'db', 'reference', 'teamnationlinks.txt'),
+                               sep='	', encoding='utf-16le').teamid)
+    ours = ours | national | {FREE_AGENTS_TEAMID}
+    links_per_player = teamplayerlinks_df.groupby('playerid').size()
+    size = teamplayerlinks_df.groupby('teamid').size()
+    cand = teamplayerlinks_df[teamplayerlinks_df.playerid.map(links_per_player).eq(1) & ~teamplayerlinks_df.teamid.isin(ours)]
+    cand = cand[(cand.playerid <= ORIGINAL_MAX_PLAYERID) & cand.playerid.isin(_miniface_ids()) & ~cand.playerid.isin(set(exclude))]
+    cand = cand[cand.teamid.map(size) >= 30].merge(players_df[['playerid', 'overallrating']], on='playerid')
+    cand = cand.assign(size=cand.teamid.map(size)).sort_values(['size', 'overallrating'], ascending=[False, True])
+    if cand.empty:
+        raise RuntimeError('no donor player left for an extra squad member')
+    row = cand.iloc[0]
+    return int(row.playerid), int(row.teamid)
+
+
+def drop_player_references(playerid):
+    """Other tables that name a player: his loans, previous clubs and grudge/love rows (he becomes a different person)."""
+    global playerloans_df, previousteam_df, player_grudgelove_df
+    playerloans_df = playerloans_df[playerloans_df.playerid != playerid].reset_index(drop=True)
+    previousteam_df = previousteam_df[previousteam_df.playerid != playerid].reset_index(drop=True)
+    player_grudgelove_df = player_grudgelove_df[player_grudgelove_df.playerid != playerid].reset_index(drop=True)
+
+
+def add_extra_players(fifa17_teamid, fifa16_teamid, reuse_ids=False, limit=None):
     """Issue #25: the FIFA 17 team only has as many slots as the replaced Danish team, so the OVR selection drops the rest of
     the FIFA 16 squad. Every FIFA 16 squad member without a slot gets a NEW player row (playerid above the pristine maximum)
     and a teamplayerlinks row, so the whole FIFA 16 squad is in the team. The new players have no miniface file (Frosty cannot
@@ -835,15 +869,22 @@ def add_extra_players(fifa17_teamid, fifa16_teamid):
     global players_df, teamplayerlinks_df
     pairs = pairs_by_identity(fifa17_teamid, fifa16_teamid)
     squad16 = fifa16_teamplayerlinks_df[fifa16_teamplayerlinks_df.teamid == fifa16_teamid].playerid
-    extras = [int(p) for p in squad16 if int(p) not in pairs]
+    extras = [int(p) for p in squad16 if int(p) not in pairs][:limit]
     links = teamplayerlinks_df[teamplayerlinks_df.teamid == fifa17_teamid]
     template_player_id = int(links.iloc[-1].playerid)
     added = []
     for f16_player in extras:
-        new_id = int(players_df.playerid.max()) + 1
         player_row = players_df[players_df.playerid == template_player_id].copy()
-        player_row['playerid'] = new_id
-        players_df = pd.concat([players_df, player_row], ignore_index=True)
+        if reuse_ids:
+            new_id, donor_team = pick_donor_player()
+            remove_player_from_team(donor_team, new_id)
+            drop_player_references(new_id)
+            cols = [c for c in players_df.columns if c != 'playerid']
+            players_df.loc[players_df.playerid == new_id, cols] = player_row.iloc[0][cols].values
+        else:
+            new_id = int(players_df.playerid.max()) + 1
+            player_row['playerid'] = new_id
+            players_df = pd.concat([players_df, player_row], ignore_index=True)
         link_row = teamplayerlinks_df[(teamplayerlinks_df.teamid == fifa17_teamid) & (teamplayerlinks_df.playerid == template_player_id)].copy()
         link_row['playerid'] = new_id
         link_row['artificialkey'] = int(teamplayerlinks_df.artificialkey.max()) + 1

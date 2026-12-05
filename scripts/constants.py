@@ -87,6 +87,10 @@ CUP_2015_16 = ['cfr', 'dinamo']
 # Issue #25: add the FIFA 16 squad members that have no slot as NEW players (ids above 236210). OFF since 2026-11-19: the game crashed
 # when saving a Career with them (assertion, `FIFA17.exe+0x8170438`, dump in Documents/FIFA 17/Temp); without them the save worked.
 ADD_EXTRA_PLAYERS = False
+# Issue #25, second try (2026-11-19): the FIFA 16 squad members without a slot take over the id and row of a donor player of a big foreign
+# squad (no id above 236210, no new `players` row) and get the donor's miniface file. Only used when ADD_EXTRA_PLAYERS is False.
+# Tests whether the Career-save crash came from the new ids; if the crash comes back, the cause is the squad size.
+REUSE_IDS_FOR_EXTRA_PLAYERS = True
 
 nitza = 240007
 nitza_sub = 198455
